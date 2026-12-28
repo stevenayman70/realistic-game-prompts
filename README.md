@@ -54,7 +54,7 @@ Do these in order. After each one, run the game, check the console, fix any erro
 1. Procedural instancing: build the world from code with InstancedMesh, thousands of copies, fewer than 150 draw calls.
 2. PBR textures: CC0 colour, normal and roughness maps from Poly Haven, tiled in real metres, plus an environment map and ACES tone mapping.
 3. Planar reflections: a mirrored half-resolution render of the scene in the ground, with a noise mask for puddles, roughness blur, Fresnel and small ripples.
-4. Emissive bloom: match the mood, make only the real lights emissive, then add UnrealBloomPass so nothing else glows.
+4. Emissive bloom: match the mood, make only the real lights emissive, then add UnrealBloomPass with a small glow (strength about 0.3, radius 0.3, threshold 1) so signs stay readable and nothing else glows.
 5. Volumetric light: soft additive light cones with moving noise under the lamps, and thicker fog.
 6. Color grading: one last ShaderPass with teal shadows, warm highlights, an S-curve, a vignette and fine film grain. The G key turns it on and off.
 
@@ -137,14 +137,15 @@ Turn this into a night scene lit by emissive bloom.
 - Change the sky and the fog to dark blue-grey night and turn the sun and ambient light far down, but keep the road and the player readable.
 - Use emissive materials for lights: about 20 percent of the windows (chosen at random per window, mostly warm, a few cold, different brightness), the signs, the street lamp heads, tail lights and headlights. All other windows stay dark.
 - Add an EffectComposer with RenderPass, UnrealBloomPass and OutputPass (reuse the composer if there is one). Use HalfFloatType targets with 4x MSAA. Set the bloom threshold so only emissive things glow, never the walls or the road.
+- Keep the glow small: start with bloom strength 0.3, radius 0.3 and threshold 1, and keep the emissive brightness only just above the threshold (windows and signs about 1.2 to 1.6, lamps and tail lights about 2). A light close to the camera must never turn into a white or coloured cloud, and the tail light must not tint the rider.
 - Add warm pools of light on the road under the lamps, and a warm and a cool light that follow the player so it stands out.
 
-Do not change the controls, the speed, the collisions or the HUD. Done when every light has a soft halo, sign text is still readable, the lights show in the wet road, and there are no console errors.
+Do not change the controls, the speed, the collisions or the HUD. Done when every light has a soft halo, the text on the nearest signs is still readable, the rider keeps their own colours, the lights show in the wet road, and there are no console errors.
 ```
 
 **بيعمل إيه؟** بيقلبها ليل، وينوّر اليفط والشبابيك والكشافات بهالة ناعمة.
 
-**نصيحة:** لو كل حاجة منوّرة زيادة، اطلب منه يعلّي الـ bloom threshold.
+**نصيحة:** لو النور لسه زيادة، قوله: lower the bloom strength. ولو عايز هالة أكبر، قوله: raise it a little.
 
 ---
 
