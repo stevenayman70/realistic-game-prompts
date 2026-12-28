@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Moto: plastic version</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#2f8088;touch-action:none}#hud{position:fixed;left:24px;bottom:24px;color:#fff;font:700 40px system-ui}#hud small{font-size:18px}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head><body><div id="hud"><span id="kmh">0</span> <small>km/h</small></div>
+<script type="module">
+// A tiny endless motorcycle game made of plain boxes. Left / right arrows, or drag, to steer.
+import * as THREE from 'three';
+const ROAD = 6, LENGTH = 400;                       // half road width, how far the street goes
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#2f8088');
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
+scene.add(new THREE.HemisphereLight('#ffffff', '#8899aa', 2)); const sun = new THREE.DirectionalLight('#ffffff', 2); sun.position.set(-20, 40, 25); scene.add(sun);
+const flat = (color) => new THREE.MeshLambertMaterial({ color });
+const box = (w, h, d, color, x, y, z, parent = scene) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); parent.add(m); return m; };
+
+// road, sidewalks, lane lines
+const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 2, LENGTH * 2), flat('#465268')); road.rotation.x = -Math.PI / 2; scene.add(road);
+for (const s of [-1, 1]) box(8, 0.3, LENGTH * 2, '#77839a', s * (ROAD + 4), 0.1, 0);
+const moving = [];                                  // everything that scrolls towards the player
+for (let z = 0; z < LENGTH; z += 8) for (const x of [-2, 2]) moving.push(box(0.15, 0.02, 3, '#ffffff', x, 0.02, -z));
+
+// buildings
+const colors = ['#d98a35', '#a8483a', '#2f7f7c', '#c8742c', '#35598c'];
+for (let z = 0, i = 0; z < LENGTH; z += 20) for (const s of [-1, 1]) { const h = 14 + Math.random() * 26; const b = box(12, h, 17, colors[i++ % 5], s * (ROAD + 11), h / 2, -z); moving.push(b);
+  for (let y = 3; y < h - 2; y += 4) for (const dz of [-5, 0, 5]) box(0.1, 2, 3, '#ffc861', -s * 6.02, y - h / 2, dz, b); }
+
+// a motorcycle and its rider, facing away from the camera
+function motorcycle(body, suit) { const g = new THREE.Group(); box(0.2, 0.7, 0.7, '#22252c', 0, 0.35, 0, g); box(0.18, 0.7, 0.7, '#22252c', 0, 0.35, -1.45, g); box(0.42, 0.42, 1.3, body, 0, 0.8, -0.65, g); box(0.3, 0.12, 0.06, '#d62828', 0, 0.92, 0.02, g);
+  box(0.5, 0.66, 0.34, suit, 0, 1.32, -0.45, g); box(0.34, 0.34, 0.34, body, 0, 1.84, -0.52, g); for (const s of [-1, 1]) { box(0.14, 0.14, 0.66, suit, s * 0.34, 1.26, -0.76, g); box(0.18, 0.2, 0.62, '#22252c', s * 0.3, 0.72, -0.4, g); } scene.add(g); return g; }
+const player = motorcycle('#ffd21f', '#3b6fd4');
+const traffic = ['#e2453c', '#3b7be0', '#38b56b', '#ffffff'].map((c, i) => { const m = motorcycle(c, '#444a55'); m.position.set([-3.8, 0, 3.8, -3.8][i], 0, -40 - i * 55); return m; });
+
+// input
+let steer = 0, x = 0, speed = 30; const keys = {};
+addEventListener('keydown', (e) => (keys[e.key] = 1)); addEventListener('keyup', (e) => (keys[e.key] = 0));
+addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') steer = (e.clientX / innerWidth) * 2 - 1; }); addEventListener('pointerup', () => (steer = 0));
+const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), s = (keys.ArrowRight || 0) - (keys.ArrowLeft || 0) || steer;
+  speed = Math.min(55, speed + dt * 1.5); x = THREE.MathUtils.clamp(x + s * dt * 7, -ROAD + 0.8, ROAD - 0.8);
+  player.position.x = x; player.rotation.z = THREE.MathUtils.lerp(player.rotation.z, -s * 0.35, dt * 8);
+  for (const m of moving) { m.position.z += speed * dt; if (m.position.z > 20) m.position.z -= LENGTH; }
+  for (const m of traffic) { m.position.z += (speed - 20) * dt; if (m.position.z > 10) { m.position.z -= 230; m.position.x = [-3.8, 0, 3.8][Math.floor(Math.random() * 3)]; } if (Math.abs(m.position.z) < 1.6 && Math.abs(m.position.x - x) < 0.7) speed = 12; }
+  camera.position.set(x * 0.7, 2.5, 5); camera.lookAt(x * 0.6, 1.4, -9);
+  document.getElementById('kmh').textContent = Math.round(speed * 4);
+  renderer.render(scene, camera);
+});
+</script></body></html>
