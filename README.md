@@ -205,7 +205,7 @@ Do not change the controls, the speed, the collisions or the HUD. Done when the 
 
 **بيعمل إيه؟** بيشيل الموتوسيكل المكعبات، ويحط موديل 3D حقيقي مكانه.
 
-**نصيحة:** الموديل جاهز في `starter/assets/bike.glb`. لو لعبتك مختلفة، حط ملف glb بتاعك وغيّر الاسم في الـ Prompt.
+**نصيحة:** الموديل جاهز في `starter/assets/bike.glb`. لو لعبتك مختلفة، حط ملف glb بتاعك وغيّر الاسم في الـ Prompt. ولو الضل تحت الموتوسيكل طلع دايرة غامقة، قوله: make the contact shadow smaller and fainter, fading softly to nothing at the edge.
 
 ---
 
